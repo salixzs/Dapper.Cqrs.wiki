@@ -1,2 +1,2 @@
-* [Dapper CQRS](Dapper.CQRS)
+* [Dapper CQRS](Home)
 * [Setting up](Setup)
