@@ -76,3 +76,19 @@ Contains these functionalities:
 ```csharp
 ioc.AddScoped<ICommandQueryContext, CommandQueryContext>();
 ```
+
+# Using without DI
+... is generally not recommended due to many reasons.
+
+This means each time you are creating entire chain of dependencies manually and should dispose them correctly manually as well.
+
+```csharp
+// create ILogger objects as described in Microsof documentation.
+using (db = new DatabaseContext(connectionString, dbLogger)
+{
+    var sess = new SqlDatabaseSession(db, sessLogger);
+    var cqrs = new CommandQueryContext(sess);
+
+    var data = cqrs.Query(new SampleQuery(refId));
+} // Commits transaction, Closes connection
+```

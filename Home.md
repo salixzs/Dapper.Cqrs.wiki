@@ -18,3 +18,15 @@ It contains `IQuery` and `ICommand` interfaces as well as internal interfaces an
 _(Currently only MS SQL)_
 
 Classes and functionalities to work with database engine, handling its specific connection by opening, closing and transaction handling transparently for application which is using it.
+
+# Is it better than Entity Framework?
+
+As with everything - yes and no.
+Using Dapper and similar in projects are usually tied to need for solid database data retrieval performance or getting data from very complex queries.
+
+When using Entity Framework you are rarely concerned about SQL syntax and what magic is hidden behind your LINQ statements. It works perfectly for simple solutions and would be recommended approach.
+
+But as soon as database becomes more complex and required data retrieval involves many objects - not following generated SQL behind LINQ can lead to considerable performance problems (N+1, Cartesian product). Then different non-standard side approaches are implemented (Stored Procedures, Views, Custom solutions - ADO.NET or using some MicroORM as fallback for such situations).
+
+So using Dapper will make you write SQL statements and do more boilerplate coding, but it increases control over how and when data is read and write to database.
+This project just wraps Dapper into CQRS approach and allows to get all project SQL statements in "magic strings" easily located by C# code (e.g. for automated validation).
