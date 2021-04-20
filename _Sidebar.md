@@ -1,2 +1,7 @@
 * [Dapper CQRS](Home)
 * [Setting up](Setup)
+* [Usage](Usage)
+  * [IQuery](IQuery)
+  * [ICommand](ICommand)
+* [Logging](Logging)
+* [Testing](Testing)
