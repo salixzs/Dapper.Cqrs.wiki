@@ -16,12 +16,5 @@ It contains `IQuery` and `ICommand` interfaces as well as internal interfaces an
 
 ## Database specific
 _(Currently only MS SQL)_
-Classes and functionalities to work with database engine, handling its specific conection, opening, closing and transaction handling transparently for application using it.
 
-# Using
-
-Register interfaces with implementation with dependency container of your choice.
-Then in your business logic code, inject `ICommandQueryContext` and use it to perform data queries and issuing data updates through it, like
-```csharp
-var data = cqrs.Query(new SomeDataQuery(id));
-```
+Classes and functionalities to work with database engine, handling its specific connection by opening, closing and transaction handling transparently for application which is using it.
