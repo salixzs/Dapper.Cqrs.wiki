@@ -13,6 +13,41 @@ Using this package (and judging by its long name), it expects few dependencies t
 
 Package provides many of necessary functionalities as helper classes and base classes to achieve testing all aspects of using Dapper.Cqrs approach more easily.
 
+## SQL Statement validation
+For Testing package and MsSqlQueryBase/MsSqlCommandBase Validation method implementations there should be one very specific Function in target SQL database. Here is its script to create one in your database:
+```sql
+CREATE FUNCTION [dbo].[CheckSql]
+(
+    @tsql VARCHAR(4000),
+    @parameterInfo VARCHAR(4000) NULL
+)
+RETURNS VARCHAR(1000)
+AS
+BEGIN
+  DECLARE @Result VARCHAR (1000)
+
+  IF EXISTS (
+      SELECT 1
+        FROM [sys].[dm_exec_describe_first_result_set] (@tsql, @parameterInfo, 0)
+       WHERE [error_message] IS NOT NULL
+         AND [error_number] IS NOT NULL
+         AND [error_severity] IS NOT NULL
+         AND [error_state] IS NOT NULL
+         AND [error_type] IS NOT NULL
+         AND [error_type_desc] IS NOT NULL
+      )
+    BEGIN
+      SELECT @Result = [error_message]
+        FROM [sys].[dm_exec_describe_first_result_set] (@tsql, @parameterInfo, 0)
+       WHERE column_ordinal = 0
+    END
+  ELSE BEGIN
+    SET @Result = 'OK'
+  END
+```
+It uses SQL Server internal functionalities, which are used by SQL Management Studio when it validates SQL statements you write there.
+Function receives your SQL Statement in IQuery/ICommand class together with parameter descriptions (Example: `"@Param INT, @Name VARCHAR(100)"`) and returns 'OK' if all is peachy or error message when something is wrong.
+
 <hr/>
 More detailed reading of different aspects in testing are in their own pages:
 

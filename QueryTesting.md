@@ -3,6 +3,7 @@
 * Create new XUnit test project in visual studio.
 * Add reference to `Salix.Dapper.Cqrs.MsSql.Testing.XUnit` package.
 * Add reference to project, containing `IQuery` implementations.
+* Make sure [special function exists in SQL Server database](Testing)
 
 As we need actual database with structure matching application needs - tests are considered "assembly" or "integration" tests due to requirement of external IO component (database). 
 
@@ -103,7 +104,7 @@ namespace YourApp
 }
 ```
 
-If all is done as shown above (see also [Sample solution](AspNet5ApiSample) for actual code), then executing this one single test will fins all existing `IQueryValidator` (or `IQuery`) implementation classes and runs a test on them.
+If all is done as shown above (see also [Sample solution](AspNet5ApiSample) for actual code), then executing this one single test will find all existing `IQueryValidator` (or `IQuery`) implementation classes and runs a test on them.
 Results are something like this:
 
 ![Query test results](QueryTestResults.png)
