@@ -3,7 +3,7 @@
 After [Setting up](Setup) database access functionalities with application, developers just have to do two things to be able to work with database data:
 
 * Inject `ICommandQueryContext` into business logic classes, which should make calls to database
-* Create either `IQuery` or `ICommand` implementation classes
+* Create either `IQuery` or `ICommand` implementation class(es)
 
 ## DB access
 When you have to get to database from your class method, inject `IQueryCommandContext` into your class (constructor), like this:
