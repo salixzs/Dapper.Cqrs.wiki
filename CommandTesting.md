@@ -117,6 +117,23 @@ namespace Sample.AspNet5Api.Database.Tests.Faker
 }
 ```
 
+This Factory is then to be passed into instance of dummy parameters helper method `HelperQueryCommandClasses.CreateDummyParametersForType(commandClassType, TestObjectFactory.Instance);
+` so it can use these fake objects when generating dummy parameters in tests (see below).
+
+For fake objects generation itself as mentioned - Bogus Faker is used, and here is simplistic class to generate Chinook DB Artist object:
+```csharp
+public static class ArtistBogus
+{
+    public static Faker<Artist> GetBogus() =>
+        new Faker<Artist>()
+            .RuleFor(p => p.ArtistId, f => f.Random.Int(min: 1))
+            .RuleFor(p => p.Name, f => f.Person.FullName)
+    ;
+
+    public static Artist GetFake() => GetBogus().Generate();
+}
+```
+
 ### Actual ICommand test class
 All above then gets together in actual test class.
 
