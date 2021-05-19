@@ -48,6 +48,8 @@ BEGIN
 It uses SQL Server internal functionalities, which are used by SQL Management Studio when it validates SQL statements you write there.
 Function receives your SQL Statement in IQuery/ICommand class together with parameter descriptions (Example: `"@Param INT, @Name VARCHAR(100)"`) and returns 'OK' if all is peachy or error message when something is wrong.
 
+> `Salix.Dapper.Cqrs.MsSql.Testing` package contains `ICommand` class `CheckSqlFuctionCreateCommand`, which can create this function when invoked (See SampleApi solution).
+
 <hr/>
 More detailed reading of different aspects in testing are in their own pages:
 
