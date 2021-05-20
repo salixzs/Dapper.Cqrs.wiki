@@ -1,5 +1,9 @@
 # Setting up
 Using Dapper.CQRS requires few steps to set up before start using them.
+* [Installing NuGet packages](#installing-nuget-packages)
+* [Registering with DI](#registering-with-di)
+* [Alternative] [Using without DI](#using-without-di)
+* [Optional] Explicit Transaction Close in ASP.NET
 
 ## Installing NuGet packages
 Your application .Net project (csproj), which does actual database data query and update needs database engine specific package.
@@ -91,4 +95,68 @@ using (db = new DatabaseContext(connectionString, dbLogger)
 
     var data = cqrs.Query(new SampleQuery(refId));
 } // Commits transaction, Closes connection
+```
+
+# Explicit Transaction Close in ASP.NET
+In ASP.NET applications/APIs, when dependency injection container is used to create database connection per-request, transaction is automatically committed and connection closed when DI container is disposed after requests ends. 
+
+However for fast sequential operations (Create+Read) sometimes it in noted, that first operation (Create) did not finished up committing its transaction so sequential read for the same data ends up in error or empty (as data is not committed yet). 
+
+To remedy such behavior, you can add explicit transaction closing right before request is about to be finished without relying on DI container to do that.
+
+For this purpose a simple middleware class can be created and put into request pipeline to do such task. Here is the code for such middleware class:
+
+```csharp
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Salix.Dapper.Cqrs.MsSql;
+
+namespace AspNet.Application
+{
+    /// <summary>
+    /// Middleware handling timely SQL database connection closing with transaction Commit or Rollback (in case of Exception thrown)).
+    /// </summary>
+    public class DatabaseConnectionCloseMiddleware
+    {
+        private readonly RequestDelegate _next;
+
+        /// MIddleare constructor
+        /// <param name="next">The next middleware component in HTTP request pipeline.</param>
+        public DatabaseConnectionCloseMiddleware(RequestDelegate next) => _next = next;
+
+        /// <summary>
+        /// Middleware method
+        /// </summary>
+        /// <param name="context">The HTTP context.</param>
+        /// <param name="sqlContext">The SQL Server context (as Per-Request/Scoped object from DI).</param>
+        public async Task Invoke(HttpContext context, IMsSqlContext sqlContext)
+        {
+            try
+            {
+                // Request comes in - pass it further to app logic
+                await _next.Invoke(context);
+                // Request is about to end here
+                
+                // This Commits transation and closes connection - all gracefully (see SqlContext class).
+                sqlContext.Dispose();
+            }
+            catch (System.Exception)
+            {
+                // In case of thrown exception - first Rollback transaction gracefully,
+                // then Dispose connection itself and rethrow exception so it is handled by upper global error handler.
+                sqlContext.RollbackTransaction(true);
+
+                // As transaction is NULL, only closes and disposes connection
+                sqlContext.Dispose();
+                throw;
+            }
+        }
+    }
+}
+```
+
+Then you register this middleware in `Startup.cs` file method `Configure` right after your error handler somewhere on top of the method contents.
+
+```csharp
+app.UseMiddleware<DatabaseConnectionCloseMiddleware>();
 ```

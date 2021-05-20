@@ -6,9 +6,10 @@ Library uses Microsoft.Extensions.Logging to provide extensive logging on intern
 
 As Dapper uses "magic strings" for database queries, package is built in a way it exposes these magic strings for testing against database engine (and defined structures).
 
-Code is separated into (at least) two assemblies (packages):
-* Abstractions
-* Database-specific implementation(s)
+Code is separated into three assemblies (packages):
+* Abstractions (Common)
+* Database-specific implementation(s) - now only MsSQL
+* Helpers to write tests against database (see [Testing](Testing), now only for xUnit)
 
 ## Abstractions
 Provide common interfaces and base functionalities suitable for all database engines. This package does not demand specific database client as dependency. 
@@ -18,6 +19,11 @@ It contains `IQuery` and `ICommand` interfaces as well as internal interfaces an
 _(Currently only MS SQL)_
 
 Classes and functionalities to work with database engine, handling its specific connection by opening, closing and transaction handling transparently for application which is using it.
+
+## Functionality testing
+_(Currently only for xUnit)_
+
+Classes and functionalities to be able to write integration/assembly tests, using real database engine, which eases checking SQL statements in Queries and Commands, Compares C# POCO data objects with database structure and saving/reading test data.
 
 # Is it better than Entity Framework?
 
