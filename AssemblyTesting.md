@@ -3,6 +3,14 @@
 There are some tests, which require database connection.
 First type of such tests would be making sure your C# data contracts (POCO DTO to database) are aligned with database object structure (like, Table DTO == Table structure). Another type of tests might be desire to actually ensure whether data save by `ICommand` and read by `IQuery` are actually working with real database engine.
 
+* [Setting up assembly test](#setting-up-assembly-test-project)
+  * [Collection definition](#creating-collection-definition)
+  * [Base class](#creating-base-class-for-test-classes)
+    * [DB preparation](#database-preparation)
+  * [Fake object factory](#fake-object-factory)
+* [DTO == Table test](#dto--tableview)
+* [Data write/read test](#data-write-read)
+
 Then there are [Query](QueryTesting) and [Command](CommandTesting) SQL Syntax assembly tests which also require same setup as describe below.
 
 ## Setting up assembly test project
@@ -32,6 +40,8 @@ public class SqlTestsCollectionAttr : ICollectionFixture<SqlDatabaseFixture>
 
 ```
 Here `SqlDatabaseFixture` is implemented fixture in `Dapper.Cqrs.Testing` package.You can choose other name of this collection class - it doesn't matter. Most important is the *name* of collection in `[CollectionDefinition(name)]` attribute. You must use exactly the same name on `[Collection]` attribute on test class. Thus - best to use `nameof` directive on collection class as shown in example.
+
+> There is template to create this class together with base class (below) - see [Productivity](Productivity#templates-snippets)
 
 ### Creating base class for test classes
 And in turn - it should be based on another base class `MsSqlTestBase` in `Dapper.Cqrs.Testing` package. Your base class can be decorated with `[Collection]` attribute to avoid doing it for all actual testing classes.
@@ -91,6 +101,8 @@ public abstract class DatabaseTestsBase : MsSqlTestBase
     }
 }
 ```
+
+> There is template to create this class together collection attribute class (above) - see [Productivity](Productivity#templates-snippets)
 
 ### Fake object factory
 As Commands are all about object saving into database, integration tests require more-or-less actual objects to perform such task. There is an interface in `Dapper.Cqrs.Testing` package, called `ITestObjectFactory` to be implemented in your testing project.

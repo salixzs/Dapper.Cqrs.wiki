@@ -2,6 +2,11 @@
 
 Actual data modification SQL statements should be wrapped into ICommand interface implementation classes. This ensures immutability of given parameters for command and standard way on how to find all these SQL commands within application.
 
+* [Properties](#properties)
+* [Methods](#methods)
+* [Samples](#entire-command-samples)
+* [Base class](#baseclass)
+
 These interface demands must be implemented:
 ### Properties
 

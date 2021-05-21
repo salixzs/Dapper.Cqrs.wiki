@@ -1,13 +1,14 @@
 # Developer productivity features
 
-* Reading logging
-* Getting information during development and debugging
-  * SQL Statement retrieval for external tooling
-  * SQL timings
-  * Intellisense
-  * Debug object information
-* Using snippets, boilerplate templates
-* Code generation (*maybe*)
+* [Reading logging](#logging)
+* [Getting information during development and debugging](#getting-information-during-development)
+  * [SQL Statement retrieval for external tooling](#sql-statement-retrieval)
+  * [SQL timings](#timings-for-sql-statement-execution)
+  * [Intellisense](#intellisense)
+  * [Debug object information](#debug-object-information)
+* [Using snippets, boilerplate templates](#templates-snippets)
+  * [Modifying templates](#modifying-templates)
+* [Code generation (*maybe*)](#code-generation)
 
 ## Logging
 Much of it is described in separate [Logging](Logging) page. In essence, when you have configured logging in your application/api, package functionalities picks that up and are able to write debug and diagnostics log statements to it (in development mode or trace/verbose mode.)

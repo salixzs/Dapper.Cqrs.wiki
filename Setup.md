@@ -3,7 +3,7 @@ Using Dapper.CQRS requires few steps to set up before start using them.
 * [Installing NuGet packages](#installing-nuget-packages)
 * [Registering with DI](#registering-with-di)
 * [Alternative] [Using without DI](#using-without-di)
-* [Optional] Explicit Transaction Close in ASP.NET
+* [Optional] [Explicit Transaction Close in ASP.NET](#explicit-transaction-close-in-aspnet)
 
 ## Installing NuGet packages
 Your application .Net project (csproj), which does actual database data query and update needs database engine specific package.
@@ -46,7 +46,7 @@ This instance is used by `DatabaseSession` (below) and should not be used direct
 ```csharp
 // connectionString = get string from configuration
 // logger = instance of ILogger<DatabaseContext>()
-ioc.AddScoped<ImsSqmContext, DatabaseContext>(c => new DatabaseContext(connectionString, logger));
+ioc.AddScoped<IMsSqlContext, DatabaseContext>(c => new DatabaseContext(connectionString, logger));
 ```
 
 ### IDatabaseSession

@@ -2,6 +2,12 @@
 
 Actual data retrieval SQL statements should be wrapped into IQuery interface implementation classes. This ensures immutability of given parameters for query and standard way on how to find all SQL queries within application.
 
+* [Properties](#properties)
+* [Methods](#methods)
+* [Samples](#entire-query-samples)
+* [Base class](#baseclass)
+
+
 These interface demands must be implemented:
 ### Properties
 
