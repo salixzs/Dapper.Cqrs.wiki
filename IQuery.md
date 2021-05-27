@@ -12,6 +12,7 @@ These interface demands must be implemented:
 ### Properties
 
 #### `string SqlStatement { get; }`
+*`IQueryValidator` demand.*
 A string, containing actual SQL statement, which will be executed against database connection.
 
 Examples:
@@ -33,6 +34,7 @@ SELECT AlbumId,
 ```
 
 #### `object Parameters { get; }`
+*`IQueryValidator` demand.*
 Prepares anonymous object for query, if it needs parameters. You can set it to null, if it is not required.
 
 Examples:
@@ -84,6 +86,7 @@ public Album Execute(IDatabaseSession session)
 ```
 
 #### `void Validate(IDatabaseSession databaseSession)`
+*`IQueryValidator` demand.*
 Method which can be called by some validation logic where you can write code to validate `SqlStatement`. In case if something being invalid:
 ```csharp
 throw new DatabaseStatementSyntaxException(result, this.SqlStatement);
@@ -91,68 +94,109 @@ throw new DatabaseStatementSyntaxException(result, this.SqlStatement);
 Leave empty if you do not require any validation.
 
 ## Entire Query samples
-Here are given samples on several `IQuery` implementations from simplest to most complex.
+Although it is strongly encouraged to use Query base classes (see topic below), here are few samples on how to implement `IQuery` interface directly.
 
 ```csharp
 // Simplest, almost empty implementation
 public sealed class GetAllRecordsQuery : IQuery<IEnumerable<SampleData>>
 {
     public string SqlStatement => "SELECT * FROM SampleDataTable";
-    public object Parameters => null;
     public async Task<IEnumerable<SampleData>> ExecuteAsync(IDatabaseSession session)
             => await session.QueryAsync<SampleData>(this.SqlStatement);
     public IEnumerable<SampleData> Execute(IDatabaseSession session)
             => session.Query<SampleData>(this.SqlStatement);
-    public void Validate(IDatabaseSession session) { }
 }
 
-// Simple, with parameter
+// With parameter
 public sealed class GetNamesByRefIdQuery : IQuery<IEnumerable<string>>
 {
     private readonly int _id;
-    public SampleQuery(int id) => _id = id;
+    public GetNamesByRefIdQuery(int id) => _id = id;
+    
     public string SqlStatement => "SELECT Name FROM Table WHERE FkId = @RefId";
     public object Parameters => new { RefId = _id };
     public async Task<IEnumerable<string>> ExecuteAsync(IDatabaseSession session)
             => await session.QueryAsync<SampleData>(this.SqlStatement, this.Parameters);
     public IEnumerable<string> Execute(IDatabaseSession session)
             => session.Query<SampleData>(this.SqlStatement, this.Parameters);
-    public void Validate(IDatabaseSession session) { }
-}
-```
-
-## BaseClass
-To avoid setting same things in `IQuery` implementations, you can create Base Class for actual classes to use and fill some things already, like empty `Validate()`, and setting `Parameters` to null and if using only `async` or only `sync` approach - set the other method to `NotImplementedException`.
-
-```csharp
-public abstract class QueryBase<T>
-{
-    public virtual object Parameters => null;
-    public IEnumerable<T> Execute(IDatabaseSession session)
-            => throw NotImplementedException("Sync methods should not be used!");
-    public void Validate(IDatabaseSession session) { }
 }
 
-// Your implementation becomes less boilerplate:
-public sealed class GetAllRecordsQuery : QueryBase<IEnumerable<SampleData>>, IQuery<IEnumerable<SampleData>>
-{
-    public string SqlStatement => "SELECT * FROM SampleDataTable";
-    public async Task<IEnumerable<SampleData>> ExecuteAsync(IDatabaseSession session)
-            => await session.QueryAsync<SampleData>(this.SqlStatement);
-}
-
-public sealed class GetNamesByRefIdQuery : QueryBase<IEnumerable<string>>, IQuery<IEnumerable<string>>
+// With IQueryValidator implementation 
+public sealed class GetNamesByRefIdQuery : IQuery<IEnumerable<string>>, IQueryValidator
 {
     private readonly int _id;
-    public SampleQuery(int id) => _id = id;
+    public GetNamesByRefIdQuery(int id) => _id = id;
+    
     public string SqlStatement => "SELECT Name FROM Table WHERE FkId = @RefId";
-    public override object Parameters => new { RefId = _id };
+    public object Parameters => new { RefId = _id };
     public async Task<IEnumerable<string>> ExecuteAsync(IDatabaseSession session)
             => await session.QueryAsync<SampleData>(this.SqlStatement, this.Parameters);
+    public IEnumerable<string> Execute(IDatabaseSession session)
+            => session.Query<SampleData>(this.SqlStatement, this.Parameters);
+    public void Validate(IDatabaseSession session)
+    {
+        // Your validation logic here
+    }
+}
+```
+
+## BaseClass (MsSqlQuery*Base)
+For MS SQL Server there are two base classes provided in Abstractions package, which are covering most of the interface requirements, so your query classes can be much more slim with less boilerplate code:
+
+* `MsSqlQuerySingleBase` — to be used when query is intended to retrieve single record or single value from database.
+
+* `MsSqlQueryMultipleBase` — to be used when query is intended to retrieve multiple records or values (`IEnumerable<T>`) from database.
+
+It provides default Execute and ExcuteAsync methods. As it implements also `IQueryValidator`, SQL statement validation method is containing logic required for that purpose. (See [Testing](Testing)). As testing also requires `SqlStatement` and `Parameters` properties, when using this base class for implementation - put `override` for these properties.
+
+```csharp
+// Your implementation becomes much less boilerplate:
+public sealed class GetAllRecordsQuery : MsSqlQueryMultipleBase<SampleData>
+{
+    public override string SqlStatement => "SELECT * FROM SampleDataTable";
+    // No parameters needed, so Parameters property can be omitted.
+}
+
+public sealed class GetNamesByRefIdQuery : MsSqlQueryMultipleBase<string>
+{
+    private readonly int _id;
+    public GetNamesByRefIdQuery(int id) => _id = id;
+
+    public override object Parameters => new { RefId = _id };
+    public override string SqlStatement => "SELECT Name FROM Table WHERE FkId = @RefId";
+}
+
+public sealed class SampleDataByIdQuery : MsSqlQuerySingleBase<SampleData>
+{
+    private readonly int _objectId;
+    public SampleDataByIdQuery(int objectId) => _objectId = objectId;
+
+    public override object Parameters => new { id = _objectId };
+    public override string SqlStatement => @"
+        SELECT Field1, Field2
+          FROM SampleDataTable
+         WHERE Id = @id";
+}
+```
+
+## Base class overrides
+There is already overrides for properties `SqlStatement` and `Parameters` properties used in your implementations.
+
+Same way you can override `Execute` method to add or change logic there:
+
+```csharp
+public override object Parameters => _dbObject;
+
+public override async Task<int> ExecuteAsync(IDatabaseSession session)
+{
+    // Modify something in passed in Parameters
+    _dbObject.DateModified = DateTime.Now;
+
+    // Issue additional Command for some logging in database (beware - tests are not checking inline statements!)
+    await session.ExecuteAsync("INSERT INTO Log (statement) VALUES (@stt)", new { stt = "insert new data" });
+
+    return await session.ExecuteAsync<int>(this.SqlStatement, this.Parameters);
+    // - or - return await base.ExecuteAsync(session);
 }
 
 ```
-
-### MsSqlQueryBase
-For MS SQL Server there is such base class provided in Abstractions package - `MsSqlQueryBase`.
-It provides all above (Exception on Sync Execute method). As it implements also SQL statement validation method (it is not empty) - it contains much more required for that purpose. (See [Testing](Testing)). As testing also requires `SqlStatement`, when using this base class - put `override` for this property when implement it in Query class.

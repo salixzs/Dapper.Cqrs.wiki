@@ -1,5 +1,7 @@
 # Testing
 
+> It is about how you test *YOUR* application database access, not packages. Packages are covered with unit-tests and real database access assembly tests to ensure they work as expected.
+
 One of most important thing in developing any application is ability to do automated testing on its internals, being it unit-testing business logic or in this case - also being able to test data reads and writes to database.
 
 Another aspect by using SQL statements as strings in code - ability to test them against database structure to validate whether they are still correct (does not get faulty due to unmatching code or database structure changes over time).
@@ -48,7 +50,7 @@ BEGIN
 It uses SQL Server internal functionalities, which are used by SQL Management Studio when it validates SQL statements you write there.
 Function receives your SQL Statement in IQuery/ICommand class together with parameter descriptions (Example: `"@Param INT, @Name VARCHAR(100)"`) and returns 'OK' if all is peachy or error message when something is wrong.
 
-> `Salix.Dapper.Cqrs.MsSql.Testing` package contains `ICommand` class `CheckSqlFuctionCreateCommand`, which can create this function when invoked (See SampleApi solution).
+> `Salix.Dapper.Cqrs.MsSql.Testing` package contains `ICommand` class `CheckSqlFunctionCreateCommand`, which can create this function when invoked (See SampleApi solution).
 
 <hr/>
 More detailed reading of different aspects in testing are in their own pages:

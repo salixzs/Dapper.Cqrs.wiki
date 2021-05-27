@@ -1,18 +1,17 @@
 # ICommand implementations
 
 Actual data modification SQL statements should be wrapped into ICommand interface implementation classes. This ensures immutability of given parameters for command and standard way on how to find all these SQL commands within application.
+There are two interfaces - generic and non-generic with the same property and method demands, but non-generic is for commands without data return, whereas `ICommand<T>` is to be used when command also returns some data.
 
 * [Properties](#properties)
 * [Methods](#methods)
 * [Samples](#entire-command-samples)
-* [Base class](#baseclass)
 
 These interface demands must be implemented:
 ### Properties
 
 #### `string SqlStatement { get; }`
-From `ICommandValidator` interface!
-
+*`ICommandValidator` demand.* 
 A string, containing actual SQL statement, which will be executed against database connection.
 
 Examples:
@@ -37,8 +36,7 @@ DELETE FROM Artist
 ```
 
 #### `object Parameters { get; }`
-From `ICommandValidator` interface!
-
+*`ICommandValidator` demand.* 
 Prepares anonymous object for command, if it needs parameters. You can set it to null, if it is not required (rare with commands).
 
 Examples:
@@ -111,156 +109,76 @@ public void Execute(IDatabaseSession session)
 ```
 
 #### `void Validate(IDatabaseSession databaseSession)`
-From `ICommandValidator` interface!
+*`ICommandValidator` interface demand.*
 
 Method which can be called by some validation logic where you can write code to validate `SqlStatement`. In case if something being invalid:
 ```csharp
 throw new DatabaseStatementSyntaxException(result, this.SqlStatement);
 ```
-Leave empty if you do not require any validation.
+Leave empty if you do not require any validation (or do not use ICommandValidator interface on class)
+
+
 
 ## Entire Command samples
-Here are given samples on several `ICommand` implementations from simplest to most complex.
+
+There are Implemented base classes (`MsSqlCommandBase` and `MsSqlCommandBase<T>`) for both interfaces to be used when you need to issue commands to database. These base classes implement all boilerplate code + adds actual SQL statement validation logic in ICommandValidator interface Validate method. (See [Testing](Testing))
+
+Here are given samples on several `ICommand` implementations by using these base classes.
 
 ```csharp
-// Simplest, without ICommandValidator use
-public sealed class UpdateArtistNameCommand : ICommand
+public sealed class ArtistUpdateCommand : MsSqlCommandBase
 {
-    private const string _sql = "UPDATE Artist SET Name = @Name WHERE ArtistId = @Id";
-    private object _parms;
-    
-    // Constructor, getting parameters
-    public UpdateArtistName(int id, string name) {
-        _parms = new { Id = id, Name = name };
-    }
-    
-    // Execute methods
-    public async Task ExecuteAsync(IDatabaseSession session)
-            => await session.ExecuteAsync(_sql, _parms);
-    public void Execute(IDatabaseSession session)
-            => session.Execute(_sql, _parms);
+    private readonly Artist _dbObject;
+    public ArtistUpdateCommand(Artist dbObject) =>
+        _dbObject = dbObject ?? throw new ArgumentNullException(nameof(dbObject), "No data passed for Artist update");
+
+    public override object Parameters => _dbObject;
+    public override string SqlStatement => @"
+        UPDATE Artist
+           SET Name = @Name
+         WHERE ArtistId = @ArtistId";
 }
 
 
-// With ICommandValidator
-public sealed class UpdateArtistNameCommand : ICommand, ICommandValidator
+public sealed class ArtistDeleteCommand : MsSqlCommandBase
 {
-    // Making passed in parameters immutable
-    private readonly int _id;
-    private readonly string _name;
-    
-    public string SqlStatement = "UPDATE Artist SET Name = @Name WHERE ArtistId = @Id";
-    public object Parameters = > new { Id = _id, Name = _name };
-    
-    // Constructor, getting parameters and storing in readonly fields
-    public UpdateArtistName(int id, string name) {
-        _id = id;
-        _name = name;
+    private readonly int _dbId;
+    public ArtistDeleteCommand(int dbId)
+    {
+        if (dbId == 0)
+        {
+            throw new ArgumentNullException(nameof(dbId), "Artist delete got 0 as ID.");
+        }
+        _dbId = dbId;
     }
-    
-    // Execute methods
-    public async Task ExecuteAsync(IDatabaseSession session)
-            => await session.ExecuteAsync(this.SqlStatement, this.Parameters);
-    public void Execute(IDatabaseSession session)
-            => session.Execute(this.SqlStatement, this.Parameters);
-    
-    public void Validate(IDatabaseSession) { }
+
+    public override object Parameters => new { id = _dbId };
+    public override string SqlStatement => @"
+        DELETE FROM Artist
+         WHERE ArtistId = @id";
 }
 
 
-// Using some object and returning ID
-public sealed class CreateAlbumCommand : ICommand<int>, ICommandValidator
+public sealed class ArtistCreateCommand : MsSqlCommandBase<int>
 {
-    // Making passed in parameters immutable
-    private readonly Album _dbObject;
+    private readonly Artist _dbObject;
+    public ArtistCreateCommand(Artist dbObject) =>
+        _dbObject = dbObject ?? throw new ArgumentNullException(nameof(dbObject), "No data passed for Artist create");
 
-    // Dapper does magic mapping _dbOject properties to @parameters in statement
-    public string SqlStatement = @"
-    INSERT INTO Album (Title, Year, ArtistId)
-        VALUES (@Title, @Year, @ArtistId);
-    SELECT CAST(SCOPE_IDENTITY() as int)";
-    
-    public object Parameters = > _dbObject;
-    
-    // Constructor, getting parameters and storing in readonly fields
-    public CreateAlbumCommand(Album dbObject) {
-        _dbObject = dbObject;
-    }
-    
-    // Execute methods
-    public async Task<int> ExecuteAsync(IDatabaseSession session)
-        => await session.ExecuteAsync<int>(this.SqlStatement, this.Parameters);
-    public int Execute(IDatabaseSession session)
-        => session.Execute<int>(this.SqlStatement, this.Parameters);
+    public override object Parameters => _dbObject;
+
+    // Two statements - first inserts data, second selects (returns) last inserted record autoincrement value from DB.
+    public override string SqlStatement => @"
+        INSERT INTO Artist (
+            Name
+        ) VALUES (
+            @Name
+        );
+        SELECT CAST(SCOPE_IDENTITY() as int)";
+}
+
+public sealed class TestTableCreateCommand : MsSqlCommandBase
+{
+    public override string SqlStatement => "CREATE TABLE dbo.TestColumnTypes (Id INT PRIMARY KEY CLUSTERED NOT NULL, Title NVARCHAR(25) NOT NULL)";
 }
 ```
-
-## BaseClass
-To avoid setting same things in `ICommand` implementations, you can create Base Class for actual classes to use and fill some things already, like empty `Validate()`, setting `Parameters` to null and predefine Execution methods as they are almost always the same.
-
-```csharp
-// Base class for non-returning data commands
-public abstract class CommandBase
-{
-    public virtual string SqlStatement => "Should be overriden!";
-    public virtual object Parameters => null;
-    public virtual Task ExecuteAsync(IDatabaseSession session)
-            => await session.ExecuteAsync(this.SqlStatement, this.Parameters);
-    public virtual void Execute(IDatabaseSession session)
-            => session.Execute(this.SqlStatement, this.Parameters);
-    public void Validate(IDatabaseSession session) { }
-}
-
-// Your implementation becomes less boilerplate:
-public sealed class UpdateArtistNameCommand : CommandBase, ICommand, ICommandValidator
-{
-    // Making passed in parameters immutable
-    private readonly int _id;
-    private readonly string _name;
-    
-    public override string SqlStatement = "UPDATE Artist SET Name = @Name WHERE ArtistId = @Id";
-    public override object Parameters = > new { Id = _id, Name = _name };
-    
-    // Constructor, getting parameters and storing in readonly fields
-    public UpdateArtistName(int id, string name) {
-        _id = id;
-        _name = name;
-    }
-    
-    // Executes and Validate are in base class
-}
-
-
-// Base class for returning data commands
-public abstract class CommandBase<T>
-{
-    public virtual string SqlStatement => "Should be overriden!";
-    public virtual object Parameters => null;
-    public virtual Task<T> ExecuteAsync(IDatabaseSession session)
-            => await session.ExecuteAsync<T>(this.SqlStatement, this.Parameters);
-    public virtual T Execute(IDatabaseSession session)
-            => session.Execute<T>(this.SqlStatement, this.Parameters);
-    public void Validate(IDatabaseSession session) { }
-}
-
-// Less boilerplate there, too
-public sealed class CreateAlbumCommand : CommandBase<int>, ICommand<int>, ICommandValidator
-{
-    private readonly Album _dbObject;
-
-    public override string SqlStatement = @"
-    INSERT INTO Album (Title, Year, ArtistId)
-        VALUES (@Title, @Year, @ArtistId);
-    SELECT CAST(SCOPE_IDENTITY() as int)";
-    
-    public override object Parameters = > _dbObject;
-    
-    public CreateAlbumCommand(Album dbObject) => _dbObject = dbObject;
-
-    // Again - Executes and Validate are in base class
-}
-```
-
-### MsSqlCommandBase
-For MS SQL Server there is such base class provided in Abstractions package - `MsSqlCommandBase`.
-It provides all above shown above. As it implements also SQL statement validation method (it is not empty) - it contains much more required for that purpose. (See [Testing](Testing)). As testing also requires `SqlStatement` and `Parameters`, when using this base class - put `override` for this property when implement it in Query class.
