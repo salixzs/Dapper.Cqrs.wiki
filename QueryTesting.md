@@ -2,7 +2,7 @@
 
 * Create new XUnit test project in visual studio.
 * Add reference to `Salix.Dapper.Cqrs.MsSql.Testing.XUnit` package.
-* Add reference to project, containing `ICommand` implementations.
+* Add reference to project, containing `IQuery` implementations.
 * Make sure [special function exists in SQL Server database](Testing)
 
 There are many functionalities, like base classes and interfaces provided in `Salix.Dapper.Cqrs.MsSql.Testing.*` package, which are to be applied/used for assembly testing purpose.

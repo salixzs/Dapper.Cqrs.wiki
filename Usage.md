@@ -3,7 +3,7 @@
 After [Setting up](Setup) database access functionalities with application, developers just have to do two things to be able to work with database data:
 
 * Inject `ICommandQueryContext` into business logic classes, which should make calls to database
-* Create either `IQuery` or `ICommand` implementation class(es)
+* Create either `IQuery` or `ICommand` implementation class(es) and use them in business logic.
 
 ## DB access
 When you have to get to database from your class method, inject `IQueryCommandContext` into your class (constructor), like this:
@@ -33,9 +33,12 @@ public async Task<IEnumerable<SampleData>> GetAll(int refId)
 
 There can be one or many queries (and commands) executed, using `ICommandQueryContext`. Context makes sure they are all executed, using the same database connection and within same transaction.
 
+See [IQuery documentation](IQuery.md) on how to create Query classes.
+
 ## Modifying data
 
-Approach is very similar to querying. First needed access to `ICommandQueryContext` and then use its execute method:
+is done executing command classes with `ICommandQueryContext`:
+
 ```csharp
 public async Task RemoveTree(int treeId)
 {
@@ -44,3 +47,5 @@ public async Task RemoveTree(int treeId)
     await _db.ExecuteAsync(new AuditCreate(treeId));
 }
 ```
+
+See [ICommand documentation](ICommand.md) on how to create ICommand classes.
