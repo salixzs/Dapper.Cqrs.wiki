@@ -87,7 +87,7 @@ Besides Microsoft provided logger, there are [many other](https://docs.microsoft
 These are code statements you use in code by referencing logger instance:
 
 ```csharp
-_logger.LogDebug("GET Pages.PrivacyModel called."); // Writes to log "Information" message.
+_logger.LogDebug("GET Pages.PrivacyModel called."); // Writes to log "Debug" message.
 ```
 
 Statement above will appear in logs only if "Debug" or "Trace" levels are set in application to be used. Otherwise it will not appear in logs.
